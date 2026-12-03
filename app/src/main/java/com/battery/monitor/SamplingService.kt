@@ -3,6 +3,7 @@ package com.battery.monitor
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -145,10 +146,25 @@ class SamplingService : Service() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        // 点击通知栏打开主界面: 复用已有任务栈, 不在新任务里重开
+        val piFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val contentPi = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            piFlags
+        )
         return b
             .setContentTitle("电池监控运行中")
-            .setContentText("正在记录功率历史")
+            .setContentText("正在记录功率历史 · 点击查看")
             .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .setContentIntent(contentPi)
             .setOngoing(true)
             .build()
     }
